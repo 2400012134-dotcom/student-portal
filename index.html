@@ -57,7 +57,7 @@
                 <div class="flex items-center space-x-2 pt-1 text-xs text-slate-500">
                     <input type="checkbox" id="useCorsProxy" class="rounded text-indigo-600 focus:ring-indigo-500">
                     <label for="useCorsProxy" class="cursor-pointer select-none">
-                        启用第三方跨域中转代理 (双击本地文件时使用)
+                        启用第三方跨域中转代理 (推荐勾选以解决 CORS 问题)
                     </label>
                 </div>
 
@@ -164,7 +164,8 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             const apiInput = document.getElementById('apiUrl');
-            if (window.location.protocol.startsWith('http')) {
+            // 修复 Bug 1：只有本地 localhost 运行才设为当前 origin，否则默认指向统一后端地址
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
                 apiInput.value = window.location.origin;
             } else {
                 apiInput.value = 'https://pysummer.pkuai.cc';
@@ -192,7 +193,8 @@
 
             const useProxy = document.getElementById('useCorsProxy')?.checked;
             let requestUrl = targetUrl;
-            if (useProxy && window.location.protocol === 'file:') {
+            // 修复 Bug 2：只要用户勾选了代理，就使用 corsproxy.io 进行中转，不再受限于 file: 协议
+            if (useProxy) {
                 requestUrl = 'https://corsproxy.io/?' + encodeURIComponent(targetUrl);
             }
 
@@ -219,7 +221,7 @@
                 return response;
             } catch (err) {
                 if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
-                    throw new Error('网络请求失败/跨域被拦截！请检查代理设置或部署到云端。');
+                    throw new Error('网络请求失败/跨域被拦截！请勾选“启用第三方跨域中转代理”重试。');
                 }
                 throw err;
             }
@@ -397,7 +399,6 @@
             }).join('');
         }
 
-        // 读取选择的 .md 文件并填入提交说明文本框
         function handleTextFileSelect(input) {
             if (input.files && input.files[0]) {
                 const file = input.files[0];
