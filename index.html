@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教学管理服务系统 - 学生端</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+    <nav class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                <span class="font-bold text-xl tracking-wide">教学管理服务系统</span>
+            </div>
+            <div id="userInfoHeader" class="hidden flex items-center space-x-4">
+                <span id="userDisplayName" class="font-medium text-sm bg-indigo-700 px-3 py-1 rounded-full"></span>
+                <button onclick="logout()" class="text-xs bg-red-500 hover:bg-red-600 px-3 py-1.5 rounded transition font-medium">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-6">
+
+        <div id="alertBox" class="hidden mb-6 p-4 rounded-lg shadow-sm border flex justify-between items-center transition-all">
+            <div class="flex items-center space-x-2">
+                <i id="alertIcon" class="fa-solid fa-circle-info"></i>
+                <span id="alertMessage" class="text-sm font-medium"></span>
+            </div>
+            <button onclick="closeAlert()" class="text-slate-400 hover:text-slate-600 font-bold ml-4">&times;</button>
+        </div>
+
+        <div id="loginCard" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-md border border-slate-100 mt-10">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">学生登录</h2>
+                <p class="text-xs text-slate-400 mt-1">请输入你的学号和专属密钥登录平台</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">API 服务器地址</label>
+                    <input type="text" id="apiUrl" placeholder="例如：https://pysummer.pkuai.cc" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">学号 (Identifier)</label>
+                    <input type="text" id="identifier" placeholder="例如：240001XXXX" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">密钥 (Secret)</label>
+                    <input type="password" id="secret" placeholder="请输入密钥" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+                </div>
+
+                <div class="flex items-center space-x-2 pt-1 text-xs text-slate-500">
+                    <input type="checkbox" id="useCorsProxy" class="rounded text-indigo-600 focus:ring-indigo-500">
+                    <label for="useCorsProxy" class="cursor-pointer select-none">
+                        启用第三方跨域中转代理 (双击本地文件时使用)
+                    </label>
+                </div>
+
+                <button onclick="login()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-md font-semibold text-sm transition mt-2 shadow">
+                    登 录
+                </button>
+            </div>
+        </div>
+
+        <div id="dashboard" class="hidden space-y-6">
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-400">作业总数</p>
+                    <p id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">-</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-400">按时提交数</p>
+                    <p id="statSubmitted" class="text-2xl font-bold text-emerald-600 mt-1">-</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-400">已批改作业</p>
+                    <p id="statGraded" class="text-2xl font-bold text-indigo-600 mt-1">-</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs font-semibold text-slate-400">平均得分率</p>
+                    <p id="statAvg" class="text-2xl font-bold text-amber-500 mt-1">-</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-4 border-b flex justify-between items-center bg-slate-50">
+                    <h3 class="font-bold text-slate-800 flex items-center">
+                        <i class="fa-solid fa-book-open mr-2 text-indigo-600"></i>我的作业列表
+                    </h3>
+                    <button onclick="loadDashboard()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>刷新列表
+                    </button>
+                </div>
+                <div id="assignmentContainer" class="p-4 space-y-4">
+                    <div class="text-center py-8 text-slate-400">加载中...</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="submitModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 id="modalTitle" class="font-bold text-lg text-slate-800">提交作业</h3>
+                <button onclick="closeSubmitModal()" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
+            </div>
+            
+            <form id="submitForm" onsubmit="handleAssignmentSubmit(event)" class="space-y-4">
+                <input type="hidden" id="submitAssignmentId">
+                
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-semibold text-slate-700">提交说明 / Markdown 内容</label>
+                        <label class="text-xs text-indigo-600 hover:text-indigo-800 cursor-pointer font-medium">
+                            <i class="fa-solid fa-file-arrow-up mr-1"></i>选择 .md 文件填入说明
+                            <input type="file" id="submitTextFile" accept=".md,.txt" class="hidden" onchange="handleTextFileSelect(this)">
+                        </label>
+                    </div>
+                    <textarea id="submitText" rows="4" placeholder="粘贴 Markdown 文本，或点击右上角“选择 .md 文件填入说明”读取本地文件..." class="w-full px-3 py-2 border border-slate-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none font-mono"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">作业主附件 (支持 .md, .txt, .py, .ipynb, .pdf, .zip)</label>
+                    <input type="file" id="submitFile" accept=".md,.txt,.py,.ipynb,.pdf,.zip" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">AI 聊天记录 (可选，仅限 .md 格式)</label>
+                    <input type="file" id="submitChatLog" accept=".md" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-3 border-t">
+                    <button type="button" onclick="closeSubmitModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md">取消</button>
+                    <button type="submit" id="submitBtn" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold">确认提交</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="historyModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-lg text-slate-800">提交历史记录</h3>
+                <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
+            </div>
+            <div id="historyContainer" class="max-h-96 overflow-y-auto space-y-3"></div>
+            <div class="flex justify-end pt-2 border-t">
+                <button onclick="closeHistoryModal()" class="px-4 py-2 text-xs font-medium bg-slate-200 text-slate-700 rounded-md hover:bg-slate-300">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('access_token') || '';
+        let currentUser = JSON.parse(localStorage.getItem('user_info') || 'null');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const apiInput = document.getElementById('apiUrl');
+            if (window.location.protocol.startsWith('http')) {
+                apiInput.value = window.location.origin;
+            } else {
+                apiInput.value = 'https://pysummer.pkuai.cc';
+            }
+
+            if (token && currentUser) {
+                showDashboardUI();
+                loadDashboard();
+            }
+        });
+
+        function getCleanBaseUrl() {
+            let url = document.getElementById('apiUrl').value.trim();
+            if (!url) url = 'https://pysummer.pkuai.cc';
+            url = url.replace(/\/+$/, '');
+            if (url.endsWith('/api/v1')) {
+                url = url.substring(0, url.length - 7);
+            }
+            return url;
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const baseUrl = getCleanBaseUrl();
+            let targetUrl = `${baseUrl}/api/v1${endpoint}`;
+
+            const useProxy = document.getElementById('useCorsProxy')?.checked;
+            let requestUrl = targetUrl;
+            if (useProxy && window.location.protocol === 'file:') {
+                requestUrl = 'https://corsproxy.io/?' + encodeURIComponent(targetUrl);
+            }
+
+            options.headers = options.headers || {};
+            if (token) {
+                options.headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            try {
+                const response = await fetch(requestUrl, options);
+                if (response.status === 204) return null;
+
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        const msg = data.error?.message || data.detail || '请求失败';
+                        throw new Error(msg);
+                    }
+                    return data;
+                } else if (!response.ok) {
+                    throw new Error(`HTTP 状态码错误: ${response.status}`);
+                }
+                return response;
+            } catch (err) {
+                if (err.message === 'Failed to fetch' || err.name === 'TypeError') {
+                    throw new Error('网络请求失败/跨域被拦截！请检查代理设置或部署到云端。');
+                }
+                throw err;
+            }
+        }
+
+        function showAlert(msg, isError = true) {
+            const box = document.getElementById('alertBox');
+            const msgEl = document.getElementById('alertMessage');
+            const icon = document.getElementById('alertIcon');
+            box.className = `mb-6 p-4 rounded-lg shadow-sm border flex justify-between items-center ${
+                isError ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            }`;
+            icon.className = isError ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+            msgEl.innerText = msg;
+            box.classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            document.getElementById('alertBox').classList.add('hidden');
+        }
+
+        async function login() {
+            const identifier = document.getElementById('identifier').value.trim();
+            const secret = document.getElementById('secret').value.trim();
+
+            if (!identifier || !secret) {
+                showAlert('请输入学号和密钥！');
+                return;
+            }
+
+            try {
+                const res = await apiRequest('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier, secret })
+                });
+
+                token = res.access_token;
+                currentUser = res.user;
+                localStorage.setItem('access_token', token);
+                localStorage.setItem('user_info', JSON.stringify(currentUser));
+
+                showDashboardUI();
+                loadDashboard();
+                showAlert('登录成功！', false);
+            } catch (err) {
+                showAlert(`登录失败: ${err.message}`);
+            }
+        }
+
+        function logout() {
+            token = '';
+            currentUser = null;
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_info');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('userInfoHeader').classList.add('hidden');
+            document.getElementById('loginCard').classList.remove('hidden');
+        }
+
+        function showDashboardUI() {
+            document.getElementById('loginCard').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('userInfoHeader').classList.remove('hidden');
+            document.getElementById('userDisplayName').innerText = `${currentUser.name} (${currentUser.identifier})`;
+        }
+
+        async function loadDashboard() {
+            try {
+                const summary = await apiRequest('/students/me/summary');
+                document.getElementById('statTotal').innerText = summary.assignment_count;
+                document.getElementById('statSubmitted').innerText = `${summary.on_time_count} (迟交:${summary.late_count})`;
+                document.getElementById('statGraded').innerText = summary.graded_count;
+                document.getElementById('statAvg').innerText = summary.average_percentage !== null ? `${summary.average_percentage.toFixed(1)}%` : '暂无成绩';
+
+                const assignments = await apiRequest('/assignments');
+                renderAssignments(assignments);
+            } catch (err) {
+                showAlert(`数据加载失败: ${err.message}`);
+            }
+        }
+
+        function getCountdown(deadlineStr) {
+            const now = new Date();
+            const deadline = new Date(deadlineStr);
+            const diff = deadline - now;
+
+            if (diff <= 0) {
+                return { text: '已过截止时间', urgent: false, expired: true };
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+            const isUrgent = diff < 24 * 60 * 60 * 1000;
+
+            let text = '';
+            if (days > 0) {
+                text = `剩余 ${days}天 ${hours}小时`;
+            } else if (hours > 0) {
+                text = `剩余 ${hours}小时 ${minutes}分钟`;
+            } else {
+                text = `剩余 ${minutes}分钟`;
+            }
+
+            return { text, urgent: isUrgent, expired: false };
+        }
+
+        function renderAssignments(list) {
+            const container = document.getElementById('assignmentContainer');
+            if (!list || list.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-slate-400">暂无已发布的作业</div>';
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                const subStatus = item.submission_status;
+                const gradeStatus = item.grade_status;
+                const countdown = getCountdown(item.deadline);
+
+                let cardStyle = "border-slate-200 bg-white";
+                let countdownBadge = "";
+
+                if (!subStatus.submitted) {
+                    if (countdown.expired) {
+                        cardStyle = "border-slate-300 bg-slate-50 opacity-75";
+                        countdownBadge = `<span class="bg-slate-200 text-slate-600 text-xs px-2.5 py-1 rounded-full font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${countdown.text}</span>`;
+                    } else if (countdown.urgent) {
+                        cardStyle = "border-red-400 bg-red-50/40 shadow-sm";
+                        countdownBadge = `<span class="bg-red-100 text-red-700 text-xs px-2.5 py-1 rounded-full font-bold animate-pulse"><i class="fa-solid fa-clock mr-1"></i>${countdown.text} (即将截止)</span>`;
+                    } else {
+                        cardStyle = "border-amber-200 bg-amber-50/20";
+                        countdownBadge = `<span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full font-medium"><i class="fa-regular fa-clock mr-1"></i>${countdown.text}</span>`;
+                    }
+                } else {
+                    countdownBadge = `<span class="bg-slate-100 text-slate-500 text-xs px-2.5 py-1 rounded-full">截止时间: ${new Date(item.deadline).toLocaleString()}</span>`;
+                }
+
+                let subBadge = subStatus.submitted 
+                    ? `<span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-medium">已提交 (v${subStatus.latest_version})</span>` 
+                    : `<span class="bg-slate-100 text-slate-600 text-xs px-2.5 py-1 rounded-full font-medium">未提交</span>`;
+
+                let gradeBadge = gradeStatus && gradeStatus.published 
+                    ? `<span class="bg-indigo-100 text-indigo-800 text-xs px-2.5 py-1 rounded-full font-semibold">得分: ${gradeStatus.score} / ${item.max_score}</span>`
+                    : `<span class="text-xs text-slate-400">未阅卷</span>`;
+
+                return `
+                    <div class="border ${cardStyle} rounded-lg p-5 transition space-y-3">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+                            <div>
+                                <h4 class="font-bold text-lg text-slate-800">${item.title}</h4>
+                                <div class="flex items-center space-x-2 mt-1">
+                                    <span class="text-xs text-slate-500">截止: ${new Date(item.deadline).toLocaleString()}</span>
+                                    ${countdownBadge}
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                ${subBadge}
+                                ${gradeBadge}
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 bg-white/80 p-3 rounded border border-slate-100 whitespace-pre-line">${item.description}</p>
+                        <div class="flex justify-between items-center pt-2">
+                            <span class="text-xs text-slate-400">满分: ${item.max_score} 分</span>
+                            <div class="space-x-2">
+                                ${subStatus.submitted ? `<button onclick="openHistoryModal(${item.id})" class="px-3 py-1.5 text-xs text-indigo-600 border border-indigo-200 hover:bg-indigo-50 rounded-md font-medium">查看提交历史</button>` : ''}
+                                <button onclick="openSubmitModal(${item.id}, '${item.title}')" class="px-3 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-medium shadow-sm">
+                                    ${subStatus.submitted ? '重新提交作业' : '提交作业'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 读取选择的 .md 文件并填入提交说明文本框
+        function handleTextFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('submitText').value = e.target.result;
+                };
+                reader.readAsText(file, 'UTF-8');
+            }
+        }
+
+        function openSubmitModal(id, title) {
+            document.getElementById('submitAssignmentId').value = id;
+            document.getElementById('modalTitle').innerText = `提交作业 - ${title}`;
+            document.getElementById('submitText').value = '';
+            document.getElementById('submitFile').value = '';
+            document.getElementById('submitChatLog').value = '';
+            const textFileInput = document.getElementById('submitTextFile');
+            if (textFileInput) textFileInput.value = '';
+            document.getElementById('submitModal').classList.remove('hidden');
+        }
+
+        function closeSubmitModal() {
+            document.getElementById('submitModal').classList.add('hidden');
+        }
+
+        async function handleAssignmentSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('submitAssignmentId').value;
+            const text = document.getElementById('submitText').value.trim();
+            const fileInput = document.getElementById('submitFile');
+            const chatLogInput = document.getElementById('submitChatLog');
+
+            if (!text && fileInput.files.length === 0) {
+                alert('提交说明与作业附件至少需要填写/上传一项！');
+                return;
+            }
+
+            const formData = new FormData();
+            if (text) formData.append('text', text);
+            if (fileInput.files.length > 0) formData.append('file', fileInput.files[0]);
+            if (chatLogInput.files.length > 0) formData.append('LLM_chat_log', chatLogInput.files[0]);
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = '正在上传...';
+
+            try {
+                await apiRequest(`/assignments/${id}/submissions`, {
+                    method: 'POST',
+                    body: formData
+                });
+                closeSubmitModal();
+                showAlert('作业提交成功！', false);
+                loadDashboard();
+            } catch (err) {
+                alert(`提交失败: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '确认提交';
+            }
+        }
+
+        async function openHistoryModal(assignmentId) {
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '<div class="text-center py-4 text-slate-400">加载历史数据中...</div>';
+            document.getElementById('historyModal').classList.remove('hidden');
+
+            try {
+                const history = await apiRequest(`/assignments/${assignmentId}/submissions`);
+                if (!history || history.length === 0) {
+                    container.innerHTML = '<div class="text-center py-4 text-slate-400">暂无历史提交</div>';
+                    return;
+                }
+
+                const baseUrl = getCleanBaseUrl();
+                container.innerHTML = history.map(item => {
+                    const downloadFileUrl = item.file ? (item.file.download_url.startsWith('http') ? item.file.download_url : `${baseUrl}${item.file.download_url}`) : '#';
+                    const downloadChatUrl = item.LLM_chat_log ? (item.LLM_chat_log.download_url.startsWith('http') ? item.LLM_chat_log.download_url : `${baseUrl}${item.LLM_chat_log.download_url}`) : '#';
+
+                    return `
+                        <div class="border rounded-lg p-3 bg-slate-50 space-y-2">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-bold text-slate-700">版本 v${item.version} ${item.is_late ? '<span class="text-red-500">(迟交)</span>' : ''}</span>
+                                <span class="text-slate-400">${new Date(item.submitted_at).toLocaleString()}</span>
+                            </div>
+                            ${item.text ? `<p class="text-xs text-slate-600 bg-white p-2 rounded border whitespace-pre-line font-mono">${item.text}</p>` : ''}
+                            <div class="flex space-x-3 text-xs pt-1">
+                                ${item.file ? `<a href="${downloadFileUrl}" target="_blank" class="text-indigo-600 hover:underline"><i class="fa-solid fa-paperclip mr-1"></i>${item.file.original_name}</a>` : ''}
+                                ${item.LLM_chat_log ? `<a href="${downloadChatUrl}" target="_blank" class="text-purple-600 hover:underline"><i class="fa-solid fa-robot mr-1"></i>AI 聊天记录</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<div class="text-center py-4 text-red-500">无法获取历史记录: ${err.message}</div>`;
+            }
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
